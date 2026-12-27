@@ -253,11 +253,11 @@ rust-obj-check-negatives:
 MDEV_OBJS := mdev_compat.o mdev_vfio.o mdev_mmu.o mdev_ce.o mdev_rpc.o mdev_bar.o
 
 modules: rust-obj
-	rm -f vgpu_rs_kmod.o $(MDEV_OBJS) vgpu_rs_ce_shadow.o vgpu_rs_fault_hooks.o vgpu_rs.o vgpu_rs.ko
+	rm -f vgpu_rs_kmod.o vgpu_rs_ce_scrub.o $(MDEV_OBJS) vgpu_rs_ce_shadow.o vgpu_rs_fault_hooks.o vgpu_rs.o vgpu_rs.ko
 	$(MAKE) -C $(KDIR) M=$(CURDIR) modules
 
 fault-test-modules: rust-obj
-	rm -f vgpu_rs_kmod.o $(MDEV_OBJS) vgpu_rs_ce_shadow.o vgpu_rs_fault_hooks.o vgpu_rs_fault_test.o vgpu_rs_fault_test.ko
+	rm -f vgpu_rs_kmod.o vgpu_rs_ce_scrub.o $(MDEV_OBJS) vgpu_rs_ce_shadow.o vgpu_rs_fault_hooks.o vgpu_rs_fault_test.o vgpu_rs_fault_test.ko
 	$(MAKE) -C $(KDIR) M=$(CURDIR) VGPU_FAULT_TEST=1 modules
 
 elf-audit:

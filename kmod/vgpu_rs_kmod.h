@@ -68,6 +68,8 @@ enum vgpu_pf_stop_state {
 	VGPU_PF_STOP_FAILED = 3,
 };
 
+struct vgpu_host_ce_scrub;
+
 struct vgpu_rs_dev {
 	struct pci_dev *pdev;
 	struct pci_dev *bridge;
@@ -235,6 +237,9 @@ struct vgpu_rs_dev {
 	/* GA10x sysmem flush buffer (NV_PFB_NISO_FLUSH_SYSMEM_ADDR 0x100c10 / _HI 0x100c40) */
 	void *flush_sysmem_va;
 	dma_addr_t flush_sysmem_dma;
+
+	/* Host-only physical Copy Engine MEMSET VRAM scrubber (#34) */
+	struct vgpu_host_ce_scrub *ce_scrub;
 };
 
 /* Host GPU helpers implemented in vgpu_rs_kmod.c */
@@ -243,6 +248,9 @@ void vgpu_rs_phys_write32(struct vgpu_rs_dev *d, u32 off, u32 val);
 int vgpu_rs_phys_vram_rw(struct vgpu_rs_dev *d, u64 phys_fb_off,
 			 void *buf, size_t len, bool write);
 int vgpu_rs_phys_vram_zero(struct vgpu_rs_dev *d, u64 phys_fb_off, u64 len);
+int vgpu_rs_ce_scrub_init(struct vgpu_rs_dev *d);
+void vgpu_rs_ce_scrub_exit(struct vgpu_rs_dev *d);
+int vgpu_rs_ce_scrub_zero(struct vgpu_rs_dev *d, u64 phys_fb_off, u64 len);
 int vgpu_rs_host_raw_rpc(struct vgpu_rs_dev *d, u32 function,
 			 const void *req, size_t req_len,
 			 u32 *out_rpc_result,
