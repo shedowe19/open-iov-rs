@@ -2,7 +2,57 @@
 # win_guest_bringup.sh — Unattended Windows Server 2022 Evaluation install + OpenSSH
 # + NVIDIA R570 (572.83) WDDM vGPU bringup probe on kpg-epyc-01.
 # Run ONLY on feat/windows-guest worktree / remote test host.
+#
+# Optional flags:
+#   --audio <none|hda|virtio|spice>   Attach virtual guest audio device (default: none)
+#   -h, --help                        Show usage and exit
 set -euo pipefail
+
+AUDIO_MODE="none"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --audio)
+      [[ $# -ge 2 ]] || { echo "error: --audio requires a value (none|hda|virtio|spice)" >&2; exit 2; }
+      AUDIO_MODE="$2"
+      shift 2
+      ;;
+    --audio=*)
+      AUDIO_MODE="${1#*=}"
+      shift
+      ;;
+    -h|--help)
+      echo "Usage: $0 [--audio none|hda|virtio|spice]"
+      echo "  none   : no virtual audio device (default)"
+      echo "  hda    : ich9-intel-hda + hda-duplex (inbox Windows & Linux drivers)"
+      echo "  virtio : virtio-sound-pci (Linux native; Windows requires VirtIO-Win viosnd)"
+      echo "  spice  : ich9-intel-hda + hda-duplex backed by SPICE audiodev"
+      exit 0
+      ;;
+    *)
+      echo "error: unknown option '$1' (use --help)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+QEMU_AUDIO_ARGS=()
+case "$AUDIO_MODE" in
+  none)
+    ;;
+  hda)
+    QEMU_AUDIO_ARGS+=(-audiodev none,id=snd0 -device ich9-intel-hda -device hda-duplex,audiodev=snd0)
+    ;;
+  virtio)
+    QEMU_AUDIO_ARGS+=(-audiodev none,id=snd0 -device virtio-sound-pci,audiodev=snd0)
+    ;;
+  spice)
+    QEMU_AUDIO_ARGS+=(-audiodev spice,id=snd0 -device ich9-intel-hda -device hda-duplex,audiodev=snd0)
+    ;;
+  *)
+    echo "error: unsupported --audio mode '$AUDIO_MODE' (expected none|hda|virtio|spice)" >&2
+    exit 2
+    ;;
+esac
 
 WIN_DIR="/tmp/vgpu-rs-vm/win"
 mkdir -p "$WIN_DIR/unattend"
@@ -148,6 +198,7 @@ qemu-system-x86_64 \
   -device ide-cd,drive=cd1,bus=ahci.2 \
   -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2295-:22 \
   -device e1000e,netdev=net0 \
+  "${QEMU_AUDIO_ARGS[@]}" \
   -vga std -vnc 127.0.0.1:95 \
   -monitor unix:"$WIN_DIR/mon.sock",server,nowait \
   -pidfile "$WIN_DIR/win.pid" \
